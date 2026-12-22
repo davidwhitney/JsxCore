@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace JsxCore.TypeScript;
@@ -16,6 +17,7 @@ public sealed class TypeScriptDefinitionGenerator(TypeDefinitionOptions options,
     private readonly TypeDefinitionOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly JsonSerializerOptions _json = json ?? throw new ArgumentNullException(nameof(json));
 
+    [RequiresUnreferencedCode("TypeScript declaration generation inspects .NET types via reflection.")]
     public GeneratedTypeScript Generate()
     {
         var members = new ModelMembers(_options, _json);

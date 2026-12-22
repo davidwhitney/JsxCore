@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using JsxCore.TypeScript;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,10 @@ public sealed class GenerateModelTypes : IBuildStep
 
     public bool AppliesTo(BuildContext context) => !context.Precompiled && context.Options.TypeDefinitions.Enabled;
 
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2026",
+        Justification = "Only runs when Precompiled is false; Native AOT deployments serve precompiled views.")]
     public ValueTask<StepResult> RunAsync(BuildContext context, CancellationToken cancellationToken)
     {
         var definitions = context.Options.TypeDefinitions;

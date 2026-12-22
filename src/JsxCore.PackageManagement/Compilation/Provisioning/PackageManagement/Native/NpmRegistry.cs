@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace JsxCore.Compilation.Provisioning.PackageManagement.Native;
@@ -130,8 +129,8 @@ public sealed class NpmRegistry(HttpClient http, string registryUrl = "https://r
 
         response.EnsureSuccessStatusCode();
 
-        var document = await response.Content.ReadFromJsonAsync<JsonDocument>(token).ConfigureAwait(false)
-            ?? throw new JsxCoreException($"The registry returned nothing for '{name}'.");
+        await using var content = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        var document = await JsonDocument.ParseAsync(content, cancellationToken: token).ConfigureAwait(false);
 
         _packuments[name] = document;
         return document;

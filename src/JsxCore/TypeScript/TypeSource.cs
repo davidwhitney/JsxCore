@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -75,9 +76,11 @@ public static class TypesFrom
     /// <c>NamespaceContaining&lt;OrderModel&gt;()</c> on <c>MyApp.Models</c> also picks up
     /// <c>MyApp.Models.Catalogue</c>.
     /// </param>
+    [RequiresUnreferencedCode("Scanning namespaces for model types requires unreferenced code.")]
     public static TypeSource NamespaceContaining<TMarker>(bool includeChildNamespaces = true) =>
         NamespaceContaining(typeof(TMarker), includeChildNamespaces);
 
+    [RequiresUnreferencedCode("Scanning namespaces for model types requires unreferenced code.")]
     public static TypeSource NamespaceContaining(Type marker, bool includeChildNamespaces = true)
     {
         ArgumentNullException.ThrowIfNull(marker);
@@ -88,6 +91,7 @@ public static class TypesFrom
             includeChildNamespaces);
     }
 
+    [RequiresUnreferencedCode("Scanning namespaces for model types requires unreferenced code.")]
     public static TypeSource Namespace(string @namespace, Assembly assembly, bool includeChildNamespaces = true)
     {
         ArgumentNullException.ThrowIfNull(@namespace);
@@ -104,14 +108,17 @@ public static class TypesFrom
         }));
     }
 
+    [RequiresUnreferencedCode("Scanning an assembly for model types requires unreferenced code.")]
     public static TypeSource AssemblyContaining<TMarker>() => InAssembly(typeof(TMarker).Assembly);
 
+    [RequiresUnreferencedCode("Scanning an assembly for model types requires unreferenced code.")]
     public static TypeSource InAssembly(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
         return new TypeSource(() => ModelTypesIn(assembly));
     }
 
+    [RequiresUnreferencedCode("Scanning an assembly for types requires unreferenced code.")]
     public static TypeSource Matching(Assembly assembly, Func<Type, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(assembly);
@@ -124,6 +131,7 @@ public static class TypesFrom
     /// one, so "Models" picks up <c>MyApp.Models</c> and <c>MyApp.Models.Catalogue</c>, but not
     /// <c>MyApp.ModelBinding</c>.
     /// </summary>
+    [RequiresUnreferencedCode("Scanning conventional namespaces requires unreferenced code.")]
     public static TypeSource ConventionalNamespaces(Assembly assembly, params string[] namespaceNames)
     {
         ArgumentNullException.ThrowIfNull(assembly);
@@ -146,12 +154,15 @@ public static class TypesFrom
     /// <c>Models</c> namespace never has to configure this at all. The attribute exists for the
     /// types that sit somewhere else.
     /// </remarks>
+    [RequiresUnreferencedCode("Scanning conventional namespaces and attributed types requires unreferenced code.")]
     public static TypeSource Conventional(Assembly assembly, params string[] namespaceNames) =>
         ConventionalNamespaces(assembly, namespaceNames) + MarkedTypes(assembly);
 
+    [RequiresUnreferencedCode("Scanning an assembly for attributed types requires unreferenced code.")]
     public static TypeSource MarkedTypes(Assembly assembly) =>
         Matching(assembly, type => type.GetCustomAttribute<JsxModelAttribute>() is not null);
 
+    [RequiresUnreferencedCode("Scanning an assembly for attributed types requires unreferenced code.")]
     public static TypeSource MarkedTypesIn<TMarker>() => MarkedTypes(typeof(TMarker).Assembly);
 
     /// <summary>
@@ -170,9 +181,13 @@ public static class TypesFrom
     /// <see cref="TypeSource.Except(Type[])"/> if that becomes a problem.
     /// </para>
     /// </remarks>
-    public static TypeSource AllUserCode { get; } =
-        new(() => UserAssemblies().SelectMany(ModelTypesIn));
+    public static TypeSource AllUserCode
+    {
+        [RequiresUnreferencedCode("Scanning loaded user assemblies requires unreferenced code.")]
+        get => new(() => UserAssemblies().SelectMany(ModelTypesIn));
+    }
 
+    [RequiresUnreferencedCode("Scanning loaded user assemblies requires unreferenced code.")]
     public static TypeSource UserCode(Func<Assembly, bool> includeAssembly)
     {
         ArgumentNullException.ThrowIfNull(includeAssembly);
@@ -224,6 +239,10 @@ public static class TypesFrom
         }
     }
 
+    [UnconditionalSuppressMessage(
+        "SingleFile",
+        "IL3000",
+        Justification = "Empty Assembly.Location is explicitly handled when running from a single-file bundle.")]
     private static string? SafeDirectory(Assembly assembly)
     {
         try
@@ -254,6 +273,7 @@ public static class TypesFrom
     /// and static helper classes, none of which can be described as a view model, and each of
     /// which would produce a confusing empty interface.
     /// </remarks>
+    [RequiresUnreferencedCode("Scanning an assembly for model types requires unreferenced code.")]
     private static IEnumerable<Type> ModelTypesIn(Assembly assembly) =>
         LoadTypes(assembly).Where(IsModelLike);
 
@@ -290,6 +310,7 @@ public static class TypesFrom
         return type.IsEnum || type.IsClass || type.IsInterface || type is { IsValueType: true, IsPrimitive: false };
     }
 
+    [RequiresUnreferencedCode("Loading all types from an assembly requires unreferenced code.")]
     private static IEnumerable<Type> LoadTypes(Assembly assembly)
     {
         // A type that fails to load is one JsxCore could not describe anyway; skipping beats

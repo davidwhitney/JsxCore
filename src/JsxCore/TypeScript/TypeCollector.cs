@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace JsxCore.TypeScript;
@@ -5,6 +6,7 @@ namespace JsxCore.TypeScript;
 /// <summary>
 /// Works out which .NET types have to be declared, and under what name. Writes no TypeScript.
 /// </summary>
+[RequiresUnreferencedCode("TypeScript declaration generation inspects .NET types via reflection.")]
 internal sealed class TypeCollector(TypeDefinitionOptions options, ModelMembers members)
 {
     private readonly Dictionary<Type, DeclaredType> _declared = [];

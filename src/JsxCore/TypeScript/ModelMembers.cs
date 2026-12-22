@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,6 +14,7 @@ namespace JsxCore.TypeScript;
 /// declared, and emission writes them out. They must agree exactly, or a type is referenced that
 /// was never declared.
 /// </remarks>
+[RequiresUnreferencedCode("TypeScript declaration generation inspects .NET model members via reflection.")]
 internal sealed class ModelMembers(TypeDefinitionOptions options, JsonSerializerOptions json)
 {
     private readonly NullabilityInfoContext _nullability = new();

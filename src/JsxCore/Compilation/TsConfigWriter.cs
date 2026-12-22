@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using JsxCore.Compilation.Modules;
@@ -99,15 +102,15 @@ public static class TsConfigWriter
         var includes = new JsonArray();
         foreach (var extension in options.Extensions.Concat([".ts", ".js"]).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            includes.Add(Normalise(layout.ViewsDirectory) + "/**/*" + extension);
+            includes.Add((JsonNode)(Normalise(layout.ViewsDirectory) + "/**/*" + extension));
         }
 
         if (ambientTypes is not null)
         {
-            includes.Add(ambientTypes);
+            includes.Add((JsonNode)ambientTypes);
         }
 
-        includes.Add(WriteAssetDeclarations(layout, relativeTo: layout.WorkingDirectory));
+        includes.Add((JsonNode)WriteAssetDeclarations(layout, relativeTo: layout.WorkingDirectory));
 
         config["include"] = includes;
         return config;
@@ -271,9 +274,9 @@ public static class TsConfigWriter
         // A mapping is enough for the compiler, which resolves once and exits. An editor caches
         // resolutions across builds and only watches files in the program, so the declarations are
         // listed rather than left to be found through a path.
-        includes.Add(GeneratedTypesInclude(layout, relativeTo: layout.ViewsDirectory));
+        includes.Add((JsonNode)GeneratedTypesInclude(layout, relativeTo: layout.ViewsDirectory));
 
-        includes.Add(WriteAssetDeclarations(layout, relativeTo: layout.ViewsDirectory));
+        includes.Add((JsonNode)WriteAssetDeclarations(layout, relativeTo: layout.ViewsDirectory));
         config["include"] = includes;
 
         return config;
@@ -304,7 +307,7 @@ public static class TsConfigWriter
                 return false;
             }
 
-            var updated = BuildIdeConfig(options, layout, framework).ToJsonString(Indented);
+            var updated = FormatJson(BuildIdeConfig(options, layout, framework));
             if (existing == updated)
             {
                 return false;
@@ -316,19 +319,25 @@ public static class TsConfigWriter
 
         Directory.CreateDirectory(layout.ViewsDirectory);
         return AssetStage.WriteFileIfChanged(
-            path, BuildIdeConfig(options, layout, framework).ToJsonString(Indented));
+            path, FormatJson(BuildIdeConfig(options, layout, framework)));
     }
 
-    private static readonly JsonSerializerOptions Indented = new()
+    private static string FormatJson(JsonNode node)
     {
-        WriteIndented = true,
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        using var stream = new MemoryStream();
+        var writerOptions = new JsonWriterOptions
+        {
+            Indented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
 
-        // Stated rather than inherited from the host: serialising a node marks these options read
-        // only, which fails where reflection-based serialisation is not enabled by default. The
-        // build tool is such a host, and so is any trimmed or AOT-published application.
-        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
-    };
+        using (var writer = new Utf8JsonWriter(stream, writerOptions))
+        {
+            node.WriteTo(writer);
+        }
+
+        return Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
+    }
 
     public static bool WriteIfChanged(
         JsxCoreOptions options,
@@ -338,7 +347,7 @@ public static class TsConfigWriter
     {
         Directory.CreateDirectory(layout.WorkingDirectory);
         return AssetStage.WriteFileIfChanged(
-            layout.TsConfigPath, Build(options, layout, nodeModules, framework).ToJsonString(Indented));
+            layout.TsConfigPath, FormatJson(Build(options, layout, nodeModules, framework)));
     }
 
     /// <summary>
@@ -476,7 +485,7 @@ public static class TsConfigWriter
     {
         foreach (var (key, value) in options.CompilerOptions)
         {
-            var node = JsonSerializer.SerializeToNode(value);
+            var node = ToJsonNode(value);
 
             if (key == "paths" && node is JsonObject userPaths
                 && compilerOptions["paths"] is JsonObject generated)
@@ -491,6 +500,62 @@ public static class TsConfigWriter
 
             compilerOptions[key] = node;
         }
+    }
+
+    private static JsonNode? ToJsonNode(object? value) => value switch
+    {
+        null => null,
+        JsonNode node => node.DeepClone(),
+        JsonElement element => JsonNodeFromElement(element),
+        string text => JsonValue.Create(text),
+        bool flag => JsonValue.Create(flag),
+        int number => JsonValue.Create(number),
+        long number => JsonValue.Create(number),
+        double number => JsonValue.Create(number),
+        float number => JsonValue.Create(number),
+        decimal number => JsonValue.Create(number),
+        short number => JsonValue.Create(number),
+        byte number => JsonValue.Create(number),
+        sbyte number => JsonValue.Create(number),
+        ushort number => JsonValue.Create(number),
+        uint number => JsonValue.Create(number),
+        ulong number => JsonValue.Create(number),
+        IDictionary dictionary => ToJsonObject(dictionary),
+        IEnumerable sequence => ToJsonArray(sequence),
+        var other => JsonValue.Create(other.ToString())
+    };
+
+    private static JsonNode? JsonNodeFromElement(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.Object => JsonObject.Create(element),
+        JsonValueKind.Array => JsonArray.Create(element),
+        _ => JsonValue.Create(element)
+    };
+
+    private static JsonObject ToJsonObject(IDictionary dictionary)
+    {
+        var obj = new JsonObject();
+        foreach (DictionaryEntry entry in dictionary)
+        {
+            if (entry.Key?.ToString() is { } key)
+            {
+                obj[key] = ToJsonNode(entry.Value);
+            }
+        }
+
+        return obj;
+    }
+
+    private static JsonArray ToJsonArray(IEnumerable sequence)
+    {
+        var array = new JsonArray();
+        foreach (var item in sequence)
+        {
+            array.Add(ToJsonNode(item));
+        }
+
+        return array;
     }
 
     private static JsonObject MergePaths(JsonObject compilerOptions, JsonObject basePaths)

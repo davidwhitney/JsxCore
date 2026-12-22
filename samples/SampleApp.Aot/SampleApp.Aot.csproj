@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JsxCore\JsxCore.csproj" />
+    <!-- Loaded by the compiler rather than the application, as it would be from the package. -->
+    <ProjectReference Include="..\..\src\JsxCore.Analyzers\JsxCore.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Packed into the package's build folder; imported from source here, so point at the source. -->
+    <JsxCoreToolsDirectory>$(MSBuildThisFileDirectory)..\..\src\JsxCore\Assets\</JsxCoreToolsDirectory>
+    <JsxCoreToolPath>$(MSBuildThisFileDirectory)..\..\src\JsxCore.Tool\bin\$(Configuration)\net8.0\JsxCore.Tool.dll</JsxCoreToolPath>
+  </PropertyGroup>
+
+  <Target Name="BuildJsxCoreTool"
+          BeforeTargets="JsxCoreCompileViews"
+          Condition="!Exists('$(JsxCoreToolPath)')">
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\..\src\JsxCore.Tool\JsxCore.Tool.csproj&quot; -c $(Configuration) --nologo -v quiet" />
+  </Target>
+
+  <Import Project="..\..\src\JsxCore\build\JsxCore.targets" />
+
+</Project>

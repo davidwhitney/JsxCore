@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 
@@ -12,6 +13,7 @@ namespace JsxCore.TypeScript;
 /// it will be declared, and emission writes a reference only for the shape collection recognised.
 /// The questions being asked in one place is what keeps them from drifting.
 /// </remarks>
+[RequiresUnreferencedCode("TypeScript declaration generation inspects .NET types via reflection.")]
 internal static class TypeShape
 {
     /// <summary>Whether a type is worth declaring, rather than being written inline.</summary>

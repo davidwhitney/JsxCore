@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using JsxCore.Compilation.Modules;
 
@@ -37,7 +36,7 @@ public sealed class NativePackageManager(
             ["devDependencies"] = new JsonObject()
         };
 
-        File.WriteAllText(path, manifest.ToJsonString(Indented) + Environment.NewLine);
+        File.WriteAllText(path, LockFile.FormatJson(manifest) + Environment.NewLine);
         _report($"JsxCore: created {path}.");
         return PackageOperationResult.Ok("created package.json");
     }
@@ -219,7 +218,7 @@ public sealed class NativePackageManager(
                 : "^" + placed.First(p => p.Name == package.Name && !p.IsNested).Package.Version;
         }
 
-        File.WriteAllText(path, manifest.ToJsonString(Indented) + Environment.NewLine);
+        File.WriteAllText(path, LockFile.FormatJson(manifest) + Environment.NewLine);
     }
 
     // A workspace is linked rather than copied, so editing it is visible without reinstalling.
@@ -249,10 +248,4 @@ public sealed class NativePackageManager(
         var cleaned = new string(name.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.').ToArray());
         return cleaned.Length > 0 ? cleaned : "app";
     }
-
-    private static readonly JsonSerializerOptions Indented = new()
-    {
-        WriteIndented = true,
-        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
-    };
 }

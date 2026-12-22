@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
+using JsxCore.Serialization;
 
 namespace JsxCore.Compilation.Assets;
 
@@ -41,9 +41,16 @@ public sealed class ViewManifest
 {
     public static readonly ViewManifest Empty = new();
 
+    private Dictionary<string, ViewModule> _modules = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Keyed by module path within the compiled output, forward-slashed.</summary>
-    public Dictionary<string, ViewModule> Modules { get; init; } =
-        new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ViewModule> Modules
+    {
+        get => _modules;
+        init => _modules = value.Comparer == StringComparer.OrdinalIgnoreCase
+            ? value
+            : new Dictionary<string, ViewModule>(value, StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>Whether anything here is worth writing to disk.</summary>
     [JsonIgnore]
@@ -97,7 +104,7 @@ public sealed class ViewManifest
             Visit(import, styles, seen, visited);
         }
 
-        foreach (var style in module.Styles.Where(style => seen.Add(style)))
+        foreach (var style in module.Styles.Where(seen.Add))
         {
             styles.Add(style);
         }
@@ -105,13 +112,13 @@ public sealed class ViewManifest
 
     private static string Normalise(string path) => path.Replace('\\', '/').TrimStart('/');
 
-    public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
+    public string ToJson() => JsonSerializer.Serialize(this, ViewManifestJsonContext.Default.ViewManifest);
 
     public static ViewManifest Parse(string json)
     {
         try
         {
-            return JsonSerializer.Deserialize<ViewManifest>(json, SerializerOptions) ?? Empty;
+            return JsonSerializer.Deserialize(json, ViewManifestJsonContext.Default.ViewManifest) ?? Empty;
         }
         catch (JsonException)
         {
@@ -134,15 +141,4 @@ public sealed class ViewManifest
             return Empty;
         }
     }
-
-    // Stated rather than inherited: the build tool and a trimmed application both run this, and
-    // reflection-based serialisation is not on by default in either. Modes are written as names
-    // because this file is meant to be readable, and "Server" survives a reordered enum where 1
-    // does not.
-    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-        Converters = { new JsonStringEnumConverter() }
-    };
 }

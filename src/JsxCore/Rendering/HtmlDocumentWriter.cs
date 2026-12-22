@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using JsxCore.Serialization;
 
 namespace JsxCore.Rendering;
 
@@ -140,7 +141,7 @@ public static class HtmlDocumentWriter
             return;
         }
 
-        var json = JsonSerializer.Serialize(new { imports });
+        var json = JsonSerializer.Serialize(new ImportMapPayload(imports), ServerRenderJsonContext.Default.ImportMapPayload);
         builder.Append("<script type=\"importmap\"").Append(NonceAttribute(context)).Append('>')
             .Append(EscapeForScript(json)).Append("</script>\n");
     }
@@ -167,31 +168,29 @@ public static class HtmlDocumentWriter
     private static void WriteMountScript(StringBuilder builder, DocumentContext context, DocumentOptions document)
     {
         builder.Append("<script type=\"module\"").Append(NonceAttribute(context)).AppendLine(">")
-            .Append("import Component from ").Append(JsonSerializer.Serialize(context.ModuleUrl)).Append(";\n")
-            .Append("import { mountView } from ").Append(JsonSerializer.Serialize(context.ClientSpecifier)).Append(";\n")
+            .Append("import Component from ").Append(JsonSerializer.Serialize(context.ModuleUrl, ServerRenderJsonContext.Default.String)).Append(";\n")
+            .Append("import { mountView } from ").Append(JsonSerializer.Serialize(context.ClientSpecifier, ServerRenderJsonContext.Default.String)).Append(";\n")
             .Append("window.__jsxcore_context = ").Append(EscapeForScript(context.ContextJson)).Append(";\n")
             .Append("mountView(Component, ")
-            .Append(JsonSerializer.Serialize(new
-            {
-                containerId = document.ContainerId,
-                modelId = document.ModelElementId,
-                // Server markup is already in the container, so attach to it rather than replacing it.
-                hydrate = context.RenderMode == RenderMode.ServerAndClient
-            }))
+            .Append(JsonSerializer.Serialize(
+                new MountViewConfig(
+                    document.ContainerId,
+                    document.ModelElementId,
+                    // Server markup is already in the container, so attach to it rather than replacing it.
+                    context.RenderMode == RenderMode.ServerAndClient),
+                ServerRenderJsonContext.Default.MountViewConfig))
             .Append(");\n</script>\n");
     }
 
     private static void WriteHotReloadScript(StringBuilder builder, DocumentContext context)
     {
-        var config = JsonSerializer.Serialize(new
-        {
-            endpoint = context.HotReloadEndpoint,
-            entry = context.ModuleUrl
-        });
+        var config = JsonSerializer.Serialize(
+            new HotReloadConfig(context.HotReloadEndpoint, context.ModuleUrl),
+            ServerRenderJsonContext.Default.HotReloadConfig);
 
         builder.Append("<script").Append(NonceAttribute(context)).Append('>').Append("window.__jsxcore_hmr = ").Append(EscapeForScript(config)).Append(";</script>\n")
             .Append("<script type=\"module\"").Append(NonceAttribute(context)).Append(" src=")
-            .Append(JsonSerializer.Serialize(context.HotReloadClientUrl))
+            .Append(JsonSerializer.Serialize(context.HotReloadClientUrl ?? string.Empty, ServerRenderJsonContext.Default.String))
             .Append("></script>\n");
     }
 

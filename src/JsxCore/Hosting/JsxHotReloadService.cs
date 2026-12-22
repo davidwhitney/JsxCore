@@ -3,6 +3,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using JsxCore.Compilation;
+using JsxCore.Serialization;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -51,13 +52,12 @@ public sealed class JsxHotReloadService(
         _reset.Reset();
 
         var message = state.Result.Succeeded
-            ? JsonSerializer.Serialize(new { type = "update", version = state.BuildId })
-            : JsonSerializer.Serialize(new
-            {
-                type = "error",
-                title = "TypeScript compilation failed",
-                detail = state.Result.FormatDiagnostics()
-            });
+            ? JsonSerializer.Serialize(
+                new HotReloadUpdatePayload("update", state.BuildId),
+                ServerRenderJsonContext.Default.HotReloadUpdatePayload)
+            : JsonSerializer.Serialize(
+                new HotReloadErrorPayload("error", "TypeScript compilation failed", state.Result.FormatDiagnostics()),
+                ServerRenderJsonContext.Default.HotReloadErrorPayload);
 
         _ = BroadcastAsync(message);
     }

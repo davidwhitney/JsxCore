@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace JsxCore.Interop;
@@ -15,6 +16,7 @@ public sealed class JsxGlobalRegistry
     /// Exposes a singleton instance to server-rendered views. The same instance is shared by
     /// every render, so it must be thread-safe.
     /// </summary>
+    [RequiresUnreferencedCode("Exposing .NET objects to JavaScript uses reflection over runtime types whose members may be trimmed.")]
     public JsxGlobalRegistry Register(string name, object instance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -28,6 +30,7 @@ public sealed class JsxGlobalRegistry
     /// Exposes an object resolved per render from the request's service scope. Use this for
     /// anything that depends on scoped services such as a DbContext or the current user.
     /// </summary>
+    [RequiresUnreferencedCode("Exposing .NET objects to JavaScript uses reflection over runtime types whose members may be trimmed.")]
     public JsxGlobalRegistry Register(string name, Func<IServiceProvider, object> factory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -42,6 +45,7 @@ public sealed class JsxGlobalRegistry
     /// <summary>
     /// Exposes the service <typeparamref name="TService"/>, resolved from the request scope.
     /// </summary>
+    [RequiresUnreferencedCode("Exposing .NET objects to JavaScript uses reflection over runtime types whose members may be trimmed.")]
     public JsxGlobalRegistry Register<TService>(string? name = null) where TService : notnull
     {
         var resolvedName = name ?? typeof(TService).Name;

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using JsxCore.Compilation;
 using JsxCore.Mvc;
 using JsxCore.Rendering;
@@ -52,7 +53,8 @@ public static class JsxCoreServiceCollectionExtensions
         // produced rather than compiling again on a server that may have no toolchain at all.
         // Nobody has to ask for that; setting the option only overrides it.
         options.PrecompiledOnly = ConfiguredOptimisation.Precompiled(
-            options.PrecompiledOnly, options.TypeDefinitions.ApplicationAssembly);
+            options.PrecompiledOnly, options.TypeDefinitions.ApplicationAssembly)
+            || (options.PrecompiledOnly is null && !RuntimeFeature.IsDynamicCodeSupported);
 
         var precompiled = options.PrecompiledOnly == true;
 

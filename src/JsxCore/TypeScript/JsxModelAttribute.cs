@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace JsxCore.TypeScript;
@@ -180,6 +181,7 @@ public sealed class TypeDefinitionOptions
     /// The full set of types to describe: those added explicitly, plus the configured source, or
     /// the built-in convention when no source was configured.
     /// </summary>
+    [RequiresUnreferencedCode("Resolving conventional model types scans assemblies via reflection.")]
     public IReadOnlyList<Type> ResolveTypes()
     {
         var source = AutoExport;
@@ -221,12 +223,14 @@ public sealed class TypeDefinitionOptions
         return this;
     }
 
+    [RequiresUnreferencedCode("Scanning an assembly for attributed types requires unreferenced code.")]
     public TypeDefinitionOptions AddMarkedTypesFrom(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
         return AddFrom(assembly, type => type.GetCustomAttribute<JsxModelAttribute>() is not null);
     }
 
+    [RequiresUnreferencedCode("Scanning an assembly for types requires unreferenced code.")]
     public TypeDefinitionOptions AddFrom(Assembly assembly, Func<Type, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(assembly);
@@ -255,6 +259,7 @@ public sealed class TypeDefinitionOptions
         return this;
     }
 
+    [RequiresUnreferencedCode("Scanning an assembly namespace requires unreferenced code.")]
     public TypeDefinitionOptions AddNamespace(Assembly assembly, string @namespace)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(@namespace);

@@ -94,7 +94,7 @@ works too, with npm or without it. `devDependencies`, the compiler included, are
 Independent of *when* compilation happens, `options.TypeChecking` controls how strict it is:
 
 | Mode | Behaviour |
-|---|---|
+| --- | --- |
 | `Off` | Transpile only (`--noCheck`). Fastest; no type errors reported at all |
 | `Warn` *(default)* | Type errors are logged and shown in the dev error overlay; the app keeps serving |
 | `Error` | Type errors throw; compilation fails and requests for views fail |
@@ -237,7 +237,7 @@ the application already compresses, since doing it twice costs CPU and saves not
 On the React sample, published in Release and measured over HTTP:
 
 | | bytes | |
-|---|---|---|
+| --- | --- | --- |
 | as published by npm | 1,733,178 | what a browser would fetch untouched |
 | minified | 303,867 | 82% smaller |
 | minified, gzipped | 80,334 | |
@@ -270,8 +270,6 @@ customised `AutoExport`, the JSON naming policy or `EnumsAsStrings`, and CI runs
 options.TypeDefinitions.OutputPath = "Views/generated";
 ```
 
----
-
 ## What ends up in the publish output
 
 ```
@@ -285,3 +283,32 @@ publish/
 
 The JsxCore runtime itself is not a file at all. It is embedded in `JsxCore.dll` and served from
 the assembly manifest. Nothing needs installing on the server.
+
+## Native AOT
+
+Minimal APIs using precompiled views (`Release`, `PrecompiledOnly = true`) can publish with
+`<PublishAot>true</PublishAot>`. JsxCore's view manifest and server-render envelopes use
+source-generated `System.Text.Json` metadata, so no runtime reflection is needed for JsxCore's own
+types.
+
+Register a `JsonSerializerContext` for your view models on `JsxCoreOptions.JsonSerializerOptions`:
+
+```csharp
+builder.AddJsxCore(options =>
+{
+    options.DefaultRenderMode = RenderMode.Server;
+    options.JsonSerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
+});
+```
+
+- Supports Minimal APIs (`Results.Extensions.Jsx`), all render modes (`Server`, `Client`,
+  `ServerAndClient`), build-time TSX compilation, stylesheets, and strongly typed view models
+  registered in a `JsonSerializerContext`.
+- Does not support MVC controllers (`IViewEngine`), `options.Globals.Register` reflection-based
+  .NET interop, anonymous view model objects (`new { ... }`), and runtime compilation
+  (`CompileOnStartup`).
+
+> [!NOTE]
+> Publishing with Native AOT currently produces trim and AOT warnings from Jint, JsxCore's embedded
+> JavaScript engine. These come from unused CLR interop paths and do not affect server rendering,
+> though projects treating warnings as errors will need to exempt them.

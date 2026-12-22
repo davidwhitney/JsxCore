@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +10,7 @@ namespace JsxCore.TypeScript;
 /// Writes the TypeScript for a set of collected types. Discovers nothing: the set it is handed is
 /// closed, so every reference it writes names something already declared.
 /// </summary>
+[RequiresUnreferencedCode("TypeScript declaration generation inspects .NET types via reflection.")]
 internal sealed class TypeScriptEmitter(
     TypeDefinitionOptions options,
     JsonSerializerOptions json,

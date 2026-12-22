@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace JsxCore.TypeScript;
@@ -35,6 +36,7 @@ public static class RegisteredGlobals
     /// A partial list is refused. Naming three globals when the application exposes four turns the
     /// fourth from <c>any</c> into "has no exported member", which breaks a build that worked.
     /// </remarks>
+    [RequiresUnreferencedCode("Resolving registered global types by name from assembly metadata requires unreferenced code.")]
     public static bool Apply(TypeDefinitionOptions options, Assembly? assembly)
     {
         ArgumentNullException.ThrowIfNull(options);

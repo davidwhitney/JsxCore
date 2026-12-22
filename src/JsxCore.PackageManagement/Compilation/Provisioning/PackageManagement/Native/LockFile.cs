@@ -64,7 +64,7 @@ public static class LockFile
         }
 
         root["packages"] = packages;
-        File.WriteAllText(PathIn(directory), root.ToJsonString(Indented) + Environment.NewLine);
+        File.WriteAllText(PathIn(directory), FormatJson(root) + Environment.NewLine);
     }
 
     private static JsonObject RootEntry(PackageManifest manifest, string name)
@@ -278,9 +278,14 @@ public static class LockFile
     private static IReadOnlyList<string> Strings(JsonNode? node) =>
         node is JsonArray array ? [.. array.Select(v => v?.GetValue<string>() ?? "")] : [];
 
-    private static readonly JsonSerializerOptions Indented = new()
+    internal static string FormatJson(JsonNode node)
     {
-        WriteIndented = true,
-        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
-    };
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            node.WriteTo(writer);
+        }
+
+        return System.Text.Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
+    }
 }

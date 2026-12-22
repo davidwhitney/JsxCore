@@ -1,7 +1,9 @@
-using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using JsxCore.Compilation;
 using JsxCore.Hosting;
+using JsxCore.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using JsxCore.Compilation.Modules;
@@ -48,8 +50,10 @@ public sealed class JsxViewRenderer(
 
         // The view and the document around it are handed the same model and the same context, so
         // both are written out once here and the two consumers share them.
-        var modelJson = JsonSerializer.Serialize(request.Model, _options.JsonSerializerOptions);
-        var contextJson = JsonSerializer.Serialize(context, _options.JsonSerializerOptions);
+        var modelJson = SerializeModel(request.Model, _options.JsonSerializerOptions);
+        var contextJson = JsonSerializer.Serialize(
+            context,
+            (JsonTypeInfo)ServerRenderJsonContext.Default.DictionaryStringObject);
 
         ServerRenderResult? serverResult;
         if (renderMode is RenderMode.Server or RenderMode.ServerAndClient)
@@ -134,9 +138,12 @@ public sealed class JsxViewRenderer(
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex,
-                "JsxCore could not read the head export of the client-rendered view {View}; " +
-                "rendering the document without it.", request.View.ViewName);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(ex,
+                    "JsxCore could not read the head export of the client-rendered view {View}; " +
+                    "rendering the document without it.", request.View.ViewName);
+            }
             return null;
         }
     }
@@ -172,7 +179,7 @@ public sealed class JsxViewRenderer(
     /// </remarks>
     private IReadOnlyList<string> StyleSheetsFor(LocatedView view, string assetBase, string buildId)
     {
-        var cache = _styleSheets.Get(buildId, () => new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal));
+        var cache = _styleSheets.Get(buildId, () => new(StringComparer.Ordinal));
 
         lock (cache)
         {
@@ -192,6 +199,17 @@ public sealed class JsxViewRenderer(
         }
     }
 
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2026",
+        Justification = "Callers targeting Native AOT register a JsonSerializerContext on JsxCoreOptions.JsonSerializerOptions.")]
+    [UnconditionalSuppressMessage(
+        "AOT",
+        "IL3050",
+        Justification = "Callers targeting Native AOT register a JsonSerializerContext on JsxCoreOptions.JsonSerializerOptions.")]
+    private static string SerializeModel(object? model, JsonSerializerOptions options) =>
+        model is null ? "null" : JsonSerializer.Serialize(model, model.GetType(), options);
+
     private IReadOnlyDictionary<string, string> ImportMapFor(string assetBase, string buildId) =>
         _importMaps.Get(buildId, () =>
         {
@@ -202,7 +220,7 @@ public sealed class JsxViewRenderer(
             if (_npmGraph is not null)
             {
                 var manifest = _npmGraph.ForBuild(
-                    buildId, _compilation.Layout.OutputDirectory, assetBase, map.Keys.ToList(),
+                    buildId, _compilation.Layout.OutputDirectory, assetBase, [.. map.Keys],
                     _runtime.ClientDependencies);
 
                 foreach (var (specifier, url) in manifest.ImportMap)

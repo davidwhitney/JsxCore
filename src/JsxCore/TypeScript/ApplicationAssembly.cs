@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -22,6 +23,7 @@ public static class ApplicationAssembly
     /// built for a platform this process cannot load is a reason to skip generating declarations,
     /// not a reason to fail a build.
     /// </remarks>
+    [RequiresUnreferencedCode("Loading an application assembly from disk requires unreferenced code and is only supported in build-time tooling.")]
     public static Assembly? TryLoad(string path)
     {
         if (!File.Exists(path))

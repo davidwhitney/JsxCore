@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace JsxCore.TypeScript;
@@ -26,6 +27,7 @@ public sealed record ModelTypeGenerationResult(int TypeCount, string? Failure)
 /// </remarks>
 public static class BuildTimeModelTypes
 {
+    [RequiresUnreferencedCode("Build-time model type generation inspects assemblies via reflection.")]
     public static ModelTypeGenerationResult Generate(string assemblyPath, string outputDirectory)
     {
         var assembly = ApplicationAssembly.TryLoad(assemblyPath);
@@ -38,6 +40,7 @@ public static class BuildTimeModelTypes
         return Generate(assembly, outputDirectory);
     }
 
+    [RequiresUnreferencedCode("Build-time model type generation inspects assemblies via reflection.")]
     public static ModelTypeGenerationResult Generate(Assembly assembly, string outputDirectory)
     {
         var options = new JsxCoreOptions();

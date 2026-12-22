@@ -23,6 +23,7 @@ Run a sample to see a change working:
 
 ```bash
 dotnet run --project samples/SampleApp            # every render mode, .NET globals, MVC
+dotnet run --project samples/SampleApp.Aot        # Native AOT with source-generated JSON
 dotnet run --project samples/SampleApp.React      # the React runtime
 dotnet run --project samples/SampleApp.Tailwind   # stylesheets and Tailwind
 ```
